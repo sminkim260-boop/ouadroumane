@@ -33,7 +33,7 @@
             transition: background-color 0.4s ease;
         }
         .dark body { background-color: #0f172a; color: #f1f5f9; }
-        .dark aside, .dark header, .dark .bg-white, .dark footer, .dark .subject-card, .dark .game-container { 
+        .dark aside, .dark header, .dark .bg-white, .dark footer, .dark .subject-card, .dark .game-container, .dark .modal-content { 
             background-color: #1e293b; 
             border-color: #334155; 
         }
@@ -41,15 +41,19 @@
         .nav-item { transition: all 0.3s ease; cursor: pointer; }
         .active-nav { background-color: #f0fdfa; color: #0d9488; border-right: 4px solid #0d9488; }
         .dark .active-nav { background-color: rgba(20, 184, 166, 0.1); color: #5eead4; border-right-color: #5eead4; }
+        
         .page-content { display: none; }
         .page-content.active { display: block; animation: fadeIn 0.5s ease; }
+        
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        
         .platform-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
         .lesson-card, .book-card, .quiz-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .lesson-card:hover, .book-card:hover, .quiz-card:hover { transform: translateY(-8px); }
+        
         header.sticky-header {
             position: sticky;
             top: 0;
@@ -59,17 +63,91 @@
             background-color: rgba(255, 255, 255, 0.85);
         }
         .dark header.sticky-header { background-color: rgba(30, 41, 59, 0.85); }
+        #toast { transition: transform 0.3s ease, opacity 0.3s ease; }
+        .category-btn.active {
+            background-color: #0d9488;
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.39);
+        }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Auth Modals */
+        .modal { 
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden">
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-2xl opacity-0 translate-y-20 pointer-events-none flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-teal-400"></i>
+        <span id="toast-msg">رسالة توضيحية</span>
+    </div>
+
+    <!-- Auth Modals -->
+    <div id="auth-modal" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 opacity-0 invisible modal">
+        <div class="bg-white dark:bg-darkCard w-full max-w-md rounded-[2.5rem] p-8 relative shadow-2xl border dark:border-slate-700">
+            <button onclick="closeAuthModal()" class="absolute top-6 left-6 text-slate-400 hover:text-rose-500 transition-colors">
+                <i data-lucide="x-circle" class="w-8 h-8"></i>
+            </button>
+            
+            <!-- Login Form -->
+            <div id="login-form" class="space-y-6">
+                <div class="text-center">
+                    <h2 class="text-3xl font-black dark:text-white mb-2">تسجيل الدخول</h2>
+                    <p class="text-slate-500 dark:text-slate-400">مرحباً بك مجدداً في واد الرمان</p>
+                </div>
+                <div class="space-y-4">
+                    <div class="relative">
+                        <i data-lucide="mail" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="email" id="login-email" placeholder="البريد الإلكتروني" class="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 pr-12 pl-4 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="lock" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="password" id="login-pass" placeholder="كلمة المرور" class="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 pr-12 pl-4 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                    </div>
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-4 rounded-2xl font-black text-lg transition-all shadow-lg shadow-teal-600/20">دخول</button>
+                <p class="text-center text-slate-500">ليس لديك حساب؟ <a href="#" onclick="toggleAuthForms('signup')" class="text-teal-600 font-bold">سجل الآن</a></p>
+            </div>
+
+            <!-- Signup Form -->
+            <div id="signup-form" class="hidden space-y-6">
+                <div class="text-center">
+                    <h2 class="text-3xl font-black dark:text-white mb-2">حساب جديد</h2>
+                    <p class="text-slate-500 dark:text-slate-400">انضم إلى مجتمع طلاب العلم</p>
+                </div>
+                <div class="space-y-4">
+                    <div class="relative">
+                        <i data-lucide="user" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="text" id="reg-name" placeholder="الاسم الكامل" class="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 pr-12 pl-4 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="mail" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="email" id="reg-email" placeholder="البريد الإلكتروني" class="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 pr-12 pl-4 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="lock" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="password" id="reg-pass" placeholder="كلمة المرور" class="w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 pr-12 pl-4 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                    </div>
+                </div>
+                <button onclick="handleSignup()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-4 rounded-2xl font-black text-lg transition-all shadow-lg shadow-teal-600/20">إنشاء الحساب</button>
+                <p class="text-center text-slate-500">لديك حساب بالفعل؟ <a href="#" onclick="toggleAuthForms('login')" class="text-teal-600 font-bold">دخول</a></p>
+            </div>
+        </div>
+    </div>
 
     <!-- Mobile Header -->
     <nav class="lg:hidden flex items-center justify-between p-4 bg-white/90 dark:bg-darkCard/90 border-b dark:border-slate-700 sticky top-0 z-50 backdrop-blur-md">
-        <button id="mobile-menu-btn" class="p-2 text-slate-600 dark:text-slate-300">
+        <button id="mobile-menu-btn" onclick="toggleSidebar()" class="p-2 text-slate-600 dark:text-slate-300">
             <i data-lucide="menu"></i>
         </button>
         <div class="flex items-center gap-2">
-            <img src="https://api.dicebear.com/7.x/shapes/svg?seed=wad" alt="Logo" class="platform-logo">
+            <!-- تم تحديث الشعار هنا -->
+            <img src="https://cdn.jumpshare.com/preview/Rahil3n84dQADVNAGgYYjcofXiAuhxl-si4VUJyNzyd-Ri_wZuunm5mUvlF-amgr7VLU50JXU5oRpodCjcsHT6FMt0wxuCThkCfb5UDObZM" alt="Logo" class="platform-logo">
             <span class="font-bold text-xl dark:text-white">واد الرمان</span>
         </div>
         <button onclick="toggleDarkMode()" class="p-2 bg-slate-100 dark:bg-slate-700 rounded-full">
@@ -78,11 +156,15 @@
         </button>
     </nav>
 
+    <!-- Sidebar Overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden backdrop-blur-sm"></div>
+
     <!-- Sidebar -->
     <aside id="main-sidebar" class="fixed right-0 top-0 h-full w-72 bg-white dark:bg-darkCard border-l dark:border-slate-700 shadow-xl z-50 flex flex-col lg:translate-x-0 translate-x-full transition-transform duration-300">
         <div class="p-8 flex items-center gap-3 border-b dark:border-slate-700">
-            <img src="https://api.dicebear.com/7.x/shapes/svg?seed=wad" alt="Logo" class="platform-logo w-10 h-10">
-            <div class="text-xl font-extrabold dark:text-white">منصة واد الرمان</div>
+            <!-- تم تحديث الشعار هنا أيضاً -->
+            <img src="https://cdn.jumpshare.com/preview/Rahil3n84dQADVNAGgYYjcofXiAuhxl-si4VUJyNzyd-Ri_wZuunm5mUvlF-amgr7VLU50JXU5oRpodCjcsHT6FMt0wxuCThkCfb5UDObZM" alt="Logo" class="platform-logo w-10 h-10">
+            <div class="text-xl font-extrabold dark:text-white text-center">منصة واد الرمان</div>
         </div>
 
         <div class="flex-grow p-4 space-y-1 mt-4 overflow-y-auto">
@@ -113,8 +195,10 @@
         </div>
 
         <div class="p-6 border-t dark:border-slate-700">
-            <div class="text-xs text-slate-400 text-center mb-4">بواسطة شاوشي ابراهيم</div>
-            <button class="w-full p-4 bg-teal-600 text-white rounded-2xl font-bold hover:bg-teal-700 transition-colors">تسجيل جديد</button>
+            <div id="auth-sidebar-actions" class="flex flex-col gap-2 mb-4">
+                <!-- Injected via JS based on login state -->
+            </div>
+            <div class="text-[10px] text-slate-400 text-center">تطوير: شاوشي ابراهيم</div>
         </div>
     </aside>
 
@@ -123,7 +207,7 @@
         <!-- Header (Desktop) -->
         <header class="hidden lg:flex sticky-header items-center justify-between p-6 z-30 border-b dark:border-slate-700 px-10">
             <div class="relative w-80">
-                <input id="searchInput" type="text" placeholder="ابحث في المنصة..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl py-2.5 px-10 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
+                <input id="searchInput" type="text" onkeyup="handleGlobalSearch(this.value)" placeholder="ابحث في المنصة..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl py-2.5 px-10 outline-none dark:text-white border-2 border-transparent focus:border-teal-500 transition-all">
                 <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
             </div>
             <div class="flex items-center gap-4">
@@ -131,8 +215,11 @@
                     <i data-lucide="moon" class="dark:hidden w-5 h-5"></i>
                     <i data-lucide="sun" class="hidden dark:block w-5 h-5 text-yellow-400"></i>
                 </button>
-                <div class="w-10 h-10 bg-teal-100 rounded-full overflow-hidden ring-2 ring-white dark:ring-slate-700">
-                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ibrahim" alt="Profile">
+                <div id="user-header-profile" class="flex items-center gap-3 bg-slate-50 dark:bg-slate-800 p-1.5 pr-4 rounded-2xl border dark:border-slate-700 cursor-pointer" onclick="openAuthModal()">
+                    <span id="user-display-name" class="font-bold text-sm dark:text-white">تسجيل الدخول</span>
+                    <div class="w-8 h-8 bg-teal-100 rounded-full overflow-hidden">
+                        <img id="user-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Guest" alt="Profile">
+                    </div>
                 </div>
             </div>
         </header>
@@ -140,473 +227,445 @@
         <!-- Page: Home -->
         <div id="page-home" class="page-content active">
             <section class="p-6 lg:p-10">
-                <!-- Hadith -->
                 <div class="mb-8 bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl border-r-4 border-teal-500 italic text-teal-800 dark:text-teal-200 shadow-sm">
                     <p>عن أبي هريرة رَضِيَ اللَّهُ عَنهُ أن رَسُول اللَّهِ ﷺ قال: (من سلك طريقاً يلتمس فيه علماً سهل اللَّه له طريقاً إلى الجنة) رَوَاهُ مُسلِمٌ.</p>
                 </div>
 
-                <div class="hero-gradient rounded-[3rem] p-10 md:p-16 text-white relative overflow-hidden shadow-xl mb-10">
-                    <div class="relative z-10 max-w-2xl">
+                <div class="hero-gradient rounded-[3rem] p-10 md:p-16 text-white relative overflow-hidden shadow-xl mb-10 text-center md:text-right">
+                    <div class="relative z-10 max-w-3xl">
                         <span class="inline-block px-4 py-1.5 bg-white/10 rounded-full text-xs font-bold mb-6">✨ مرحباً بك في واد الرمان</span>
                         <h1 class="text-4xl md:text-6xl font-black mb-6 leading-tight">رحلتك في تعلم العلوم الشرعية تبدأ هنا</h1>
                         <p class="text-lg text-teal-50/90 mb-10">منصة تفاعلية تهدف لتبسيط العلوم الدينية بأسلوب عصري وممتع.</p>
-                        <div class="flex flex-wrap gap-4">
+                        <div class="flex flex-wrap gap-4 justify-center md:justify-start">
                             <button onclick="navigateTo('subjects')" class="bg-white text-teal-800 px-10 py-4 rounded-2xl font-black shadow-lg hover:bg-teal-50 transition-all">استكشف المواد</button>
-                            <button onclick="navigateTo('challenge')" class="bg-teal-900/20 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-2xl font-black hover:bg-white/10 transition-all">تحدي الوقت</button>
-                            <button onclick="navigateTo('quizzes')" class="bg-teal-900/20 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-2xl font-black hover:bg-white/10 transition-all">اختبارات متنوعة</button>
-                            <button onclick="navigateTo('leaderboard')" class="bg-teal-900/20 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-2xl font-black hover:bg-white/10 transition-all">لوحة التميز</button>
+                            <button onclick="navigateTo('library')" class="bg-teal-900/20 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-2xl font-black hover:bg-white/10 transition-all">تصفح الكتب</button>
                         </div>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-black dark:text-white mb-6">مزايا المنصة</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white dark:bg-darkCard p-8 rounded-3xl border dark:border-slate-700 shadow-sm text-center">
+                        <div class="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-6 text-blue-600 mx-auto">
+                            <i data-lucide="layers"></i>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2">محتوى منظم</h3>
+                        <p class="text-slate-500 dark:text-slate-400">دروس مرتبة حسب التخصص والمنهج التعليمي.</p>
+                    </div>
+                    <div class="bg-white dark:bg-darkCard p-8 rounded-3xl border dark:border-slate-700 shadow-sm text-center">
+                        <div class="w-12 h-12 bg-amber-50 dark:bg-amber-900/20 rounded-2xl flex items-center justify-center mb-6 text-amber-600 mx-auto">
+                            <i data-lucide="gamepad-2"></i>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2">تعلّم تفاعلي</h3>
+                        <p class="text-slate-500 dark:text-slate-400">اختبارات وألعاب لترسيخ المعلومات الدينية.</p>
+                    </div>
+                    <div class="bg-white dark:bg-darkCard p-8 rounded-3xl border dark:border-slate-700 shadow-sm text-center">
+                        <div class="w-12 h-12 bg-purple-50 dark:bg-purple-900/20 rounded-2xl flex items-center justify-center mb-6 text-purple-600 mx-auto">
+                            <i data-lucide="smartphone"></i>
+                        </div>
+                        <h3 class="font-bold text-xl mb-2">دعم كامل</h3>
+                        <p class="text-slate-500 dark:text-slate-400">واجهة متجاوبة تعمل على كافة الأجهزة.</p>
                     </div>
                 </div>
             </section>
         </div>
 
-        <!-- Page: Leaderboard (لوحة التميز) -->
-        <div id="page-leaderboard" class="page-content p-6 lg:p-10">
-            <div class="mb-8">
-                <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-3xl md:text-4xl font-black dark:text-white">لوحة التميز</h1>
-                    <button onclick="navigateTo('home')" class="flex items-center gap-2 px-5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all font-bold border border-transparent hover:border-teal-200">
-                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                        <span>رجوع</span>
-                    </button>
-                </div>
+        <!-- Page: Library -->
+        <div id="page-library" class="page-content p-6 lg:p-10">
+            <div class="mb-10">
+                <h1 class="text-3xl md:text-4xl font-black dark:text-white mb-4">المكتبة الرقمية</h1>
+                <p class="text-slate-500 dark:text-slate-400 max-w-2xl">تصفح وحمل أهم كتب العلوم الشرعية الميسرة.</p>
             </div>
-            <!-- ... (Content as before) -->
-            <div class="bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl border-r-4 border-teal-500 italic text-teal-800 dark:text-teal-200 shadow-sm mb-12">
-                <p>عن أبي هريرة رَضِيَ اللَّهُ عَنهُ أن رَسُول اللَّهِ ﷺ قال: (من سلك طريقاً يلتمس فيه علماً سهل اللَّه له طريقاً إلى الجنة) رَوَاهُ مُسلِمٌ.</p>
+            
+            <div class="flex flex-wrap gap-3 mb-10 overflow-x-auto no-scrollbar pb-2">
+                <button onclick="filterBooks('الكل', this)" class="category-btn active px-6 py-2.5 rounded-2xl font-bold bg-white dark:bg-slate-800 border dark:border-slate-700 shadow-sm transition-all">الكل</button>
+                <button onclick="filterBooks('عقيدة', this)" class="category-btn px-6 py-2.5 rounded-2xl font-bold bg-white dark:bg-slate-800 border dark:border-slate-700 shadow-sm transition-all">العقيدة</button>
+                <button onclick="filterBooks('حديث', this)" class="category-btn px-6 py-2.5 rounded-2xl font-bold bg-white dark:bg-slate-800 border dark:border-slate-700 shadow-sm transition-all">الحديث</button>
+                <button onclick="filterBooks('سيرة', this)" class="category-btn px-6 py-2.5 rounded-2xl font-bold bg-white dark:bg-slate-800 border dark:border-slate-700 shadow-sm transition-all">السيرة</button>
+                <button onclick="filterBooks('تفسير', this)" class="category-btn px-6 py-2.5 rounded-2xl font-bold bg-white dark:bg-slate-800 border dark:border-slate-700 shadow-sm transition-all">التفسير</button>
             </div>
-            <div class="flex flex-col md:flex-row items-end justify-center gap-6 mb-16 mt-12">
-                <div class="flex flex-col items-center order-2 md:order-1">
-                    <div class="w-20 h-20 rounded-full border-4 border-slate-300 overflow-hidden mb-4 ring-4 ring-slate-100 dark:ring-slate-800">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ahmad" alt="Ahmad">
-                    </div>
-                    <div class="bg-white dark:bg-darkCard p-6 rounded-t-3xl border-x border-t dark:border-slate-700 w-40 text-center shadow-lg">
-                        <div class="bg-slate-100 dark:bg-slate-800 rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-2 font-bold dark:text-white">2</div>
-                        <div class="font-bold dark:text-white text-sm mb-1">أحمد علي</div>
-                        <div class="text-teal-600 font-black">940 ن</div>
-                    </div>
-                </div>
-                <div class="flex flex-col items-center order-1 md:order-2">
-                    <div class="relative">
-                        <i data-lucide="crown" class="w-10 h-10 text-yellow-500 absolute -top-10 left-1/2 -translate-x-1/2 animate-bounce"></i>
-                        <div class="w-24 h-24 rounded-full border-4 border-yellow-400 overflow-hidden mb-4 ring-4 ring-yellow-50 dark:ring-yellow-900/20">
-                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Fatima" alt="Fatima">
-                        </div>
-                    </div>
-                    <div class="bg-white dark:bg-darkCard p-8 rounded-t-[2.5rem] border-x border-t dark:border-slate-700 w-48 text-center shadow-2xl relative z-10">
-                        <div class="bg-yellow-400 text-white rounded-full w-10 h-10 flex items-center justify-center mx-auto mb-2 font-black text-lg">1</div>
-                        <div class="font-bold dark:text-white text-lg mb-1">فاطمة الزهراء</div>
-                        <div class="text-teal-600 font-black text-xl">1250 ن</div>
-                    </div>
-                </div>
-                <div class="flex flex-col items-center order-3 md:order-3">
-                    <div class="w-20 h-20 rounded-full border-4 border-amber-600/50 overflow-hidden mb-4 ring-4 ring-amber-50 dark:ring-amber-900/20">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Omar" alt="Omar">
-                    </div>
-                    <div class="bg-white dark:bg-darkCard p-6 rounded-t-3xl border-x border-t dark:border-slate-700 w-40 text-center shadow-lg">
-                        <div class="bg-amber-100 dark:bg-amber-900/20 text-amber-700 rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-2 font-bold">3</div>
-                        <div class="font-bold dark:text-white text-sm mb-1">عمر الفاروق</div>
-                        <div class="text-teal-600 font-black">820 ن</div>
-                    </div>
-                </div>
-            </div>
-            <div class="max-w-3xl mx-auto bg-white dark:bg-darkCard rounded-[2.5rem] border dark:border-slate-700 overflow-hidden shadow-sm">
-                <div class="divide-y dark:divide-slate-700">
-                    <div class="p-6 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <span class="w-8 font-black text-slate-400 text-lg">4</span>
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Sara" class="w-12 h-12 rounded-full bg-slate-100">
-                        <div>
-                            <div class="font-bold dark:text-white">سارة خالد</div>
-                            <div class="text-xs text-slate-400 text-right">المستوى 5</div>
-                        </div>
-                        <div class="mr-auto font-black text-teal-600">750 ن</div>
-                    </div>
-                </div>
+
+            <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Books Rendered by JS -->
             </div>
         </div>
 
         <!-- Page: Subjects -->
         <div id="page-subjects" class="page-content p-6 lg:p-10">
-            <div class="mb-8 search-item">
-                <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-3xl md:text-4xl font-black dark:text-white">المواد التعليمية</h1>
-                    <button onclick="navigateTo('home')" class="flex items-center gap-2 px-5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all font-bold border border-transparent hover:border-teal-200">
-                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                        <span>رجوع</span>
-                    </button>
-                </div>
-                <div class="bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl border-r-4 border-teal-500 italic text-teal-800 dark:text-teal-200 shadow-sm">
-                    <p>عن أبي هريرة رَضِيَ اللَّهُ عَنهُ أن رَسُول اللَّهِ ﷺ قال: (من سلك طريقاً يلتمس فيه علماً سهل اللَّه له طريقاً إلى الجنة) رَوَاهُ مُسلِمٌ.</p>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="subjects-grid">
-                <div onclick="alert('قسم القرآن قيد التطوير')" class="search-item bg-white dark:bg-darkCard p-8 rounded-[2.5rem] text-center border dark:border-slate-700 flex flex-col items-center group cursor-pointer hover:border-teal-500 hover:shadow-lg transition-all">
-                    <div class="w-20 h-20 bg-green-50 dark:bg-green-900/20 rounded-[1.5rem] flex items-center justify-center mb-6">
-                        <i data-lucide="scroll-text" class="w-10 h-10 text-green-600"></i>
-                    </div>
-                    <h3 class="text-xl font-extrabold dark:text-white mb-2">القرآن الكريم</h3>
-                    <button class="w-full py-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold text-sm mt-4 group-hover:bg-teal-600 group-hover:text-white transition-colors">عرض الدروس</button>
-                </div>
+            <h1 class="text-3xl font-black mb-10 dark:text-white">المواد التعليمية</h1>
+            <div id="subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Injected via JS -->
             </div>
         </div>
 
-        <!-- Page: Quizzes -->
-        <div id="page-quizzes" class="page-content p-6 lg:p-10">
-            <div class="mb-8 search-item">
-                <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-3xl md:text-4xl font-black dark:text-white">اختبارات متنوعة</h1>
-                    <button onclick="navigateTo('home')" class="flex items-center gap-2 px-5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all font-bold">
-                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                        <span>رجوع</span>
-                    </button>
-                </div>
-                <div class="bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl border-r-4 border-teal-500 italic text-teal-800 dark:text-teal-200 shadow-sm">
-                    <p>عن أبي هريرة رَضِيَ اللَّهُ عَنهُ أن رَسُول اللَّهِ ﷺ قال: (من سلك طريقاً يلتمس فيه علماً سهل اللَّه له طريقاً إلى الجنة) رَوَاهُ مُسلِمٌ.</p>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <div class="quiz-card bg-white dark:bg-darkCard rounded-[2.5rem] border dark:border-slate-700 overflow-hidden shadow-sm group">
-                    <div class="h-4 bg-green-500"></div>
-                    <div class="p-8">
-                        <h3 class="text-xl font-extrabold dark:text-white mb-3">أساسيات السيرة النبوية</h3>
-                        <button onclick="alert('جاري تحضير الاختبار...')" class="w-full py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black group-hover:bg-green-600 group-hover:text-white transition-all">بدء الاختبار</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Page: Challenge (The Game) -->
+        <!-- Page: Challenge -->
         <div id="page-challenge" class="page-content p-6 lg:p-10">
             <div class="max-w-4xl mx-auto">
-                <div class="mb-8">
-                    <div class="flex items-center justify-between mb-4">
-                        <h1 class="text-4xl font-black dark:text-white">تحدي الوقت</h1>
-                        <button onclick="navigateTo('home')" class="flex items-center gap-2 px-5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all font-bold">
-                            <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                            <span>رجوع</span>
-                        </button>
-                    </div>
-                </div>
                 <div id="game-start-screen" class="bg-white dark:bg-darkCard rounded-[3rem] p-10 md:p-16 border dark:border-slate-700 text-center shadow-xl">
                     <div class="w-24 h-24 bg-amber-50 dark:bg-amber-900/20 rounded-full flex items-center justify-center mx-auto mb-8">
                         <i data-lucide="timer" class="w-12 h-12 text-amber-500"></i>
                     </div>
-                    <h2 class="text-2xl font-bold dark:text-white mb-6">هل أنت مستعد لبدء التحدي؟</h2>
-                    <button onclick="startGame()" class="bg-teal-600 text-white px-12 py-5 rounded-2xl font-black text-xl shadow-lg hover:bg-teal-700 transition-all">ابدأ الآن</button>
+                    <h2 class="text-2xl font-bold dark:text-white mb-6">تحدي الوقت: معلومات إسلامية</h2>
+                    <p class="text-slate-500 mb-10">أجب على أكبر قدر من الأسئلة في أقل وقت ممكن.</p>
+                    <button onclick="startGame()" class="bg-teal-600 text-white px-12 py-5 rounded-2xl font-black text-xl shadow-lg hover:bg-teal-700 transition-all">ابدأ التحدي</button>
                 </div>
                 <div id="game-active-screen" class="hidden">
-                    <div class="flex justify-between items-center mb-8 px-4">
-                        <div class="bg-white dark:bg-darkCard px-6 py-3 rounded-2xl shadow-sm border dark:border-slate-700">
-                            <span class="text-slate-400 text-sm">النقاط:</span>
-                            <span id="game-score" class="font-black text-teal-600 text-xl mr-2">0</span>
+                    <div class="bg-white dark:bg-darkCard p-10 rounded-[3rem] shadow-xl border dark:border-slate-700 text-center">
+                        <div class="flex justify-between items-center mb-10">
+                              <div class="text-xl font-black text-slate-400">النقاط: <span id="game-score" class="text-teal-600">0</span></div>
+                              <div class="text-xl font-black text-amber-600" id="game-timer">30</div>
                         </div>
-                    </div>
-                    <div class="bg-white dark:bg-darkCard p-10 rounded-[3rem] shadow-xl border dark:border-slate-700">
-                        <h2 id="current-question" class="text-2xl font-bold dark:text-white mb-8 text-center leading-relaxed">جاري التحميل...</h2>
+                        <h2 id="current-question" class="text-2xl font-bold dark:text-white mb-8 leading-relaxed">جاري التحميل...</h2>
                         <div id="answers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                     </div>
                 </div>
                 <div id="game-result-screen" class="hidden text-center bg-white dark:bg-darkCard rounded-[3rem] p-16 border dark:border-slate-700 shadow-xl">
-                    <h2 class="text-3xl font-black dark:text-white mb-4">انتهى الوقت!</h2>
+                    <i data-lucide="party-popper" class="w-16 h-16 text-teal-500 mx-auto mb-6"></i>
+                    <h2 class="text-3xl font-black dark:text-white mb-4">أحسنت! انتهى التحدي</h2>
                     <div class="text-7xl font-black text-teal-600 mb-10" id="final-score">0</div>
-                    <button onclick="startGame()" class="bg-teal-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-teal-700">حاول مرة أخرى</button>
+                    <button onclick="startGame()" class="bg-teal-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-teal-700">حاول مجدداً</button>
                 </div>
             </div>
         </div>
 
-        <!-- Page: Library (Updated Section) -->
-        <div id="page-library" class="page-content p-6 lg:p-10">
-            <div class="mb-8 search-item">
-                <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-3xl md:text-4xl font-black dark:text-white">المكتبة الرقمية</h1>
-                    <button onclick="navigateTo('home')" class="flex items-center gap-2 px-5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all font-bold border border-transparent hover:border-teal-200">
-                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                        <span>رجوع</span>
-                    </button>
+        <!-- Leaderboard -->
+        <div id="page-leaderboard" class="page-content p-6 lg:p-10">
+            <h1 class="text-3xl md:text-4xl font-black dark:text-white mb-12 text-center">لوحة التميز</h1>
+            <div class="flex flex-col md:flex-row items-end justify-center gap-6">
+                <!-- Rank 2 -->
+                <div class="flex flex-col items-center order-2 md:order-1">
+                    <div class="w-20 h-20 rounded-full border-4 border-slate-300 overflow-hidden mb-4 shadow-xl">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ahmad" alt="Ahmad">
+                    </div>
+                    <div class="bg-white dark:bg-darkCard p-6 rounded-t-3xl border-x border-t dark:border-slate-700 w-40 text-center shadow-lg">
+                        <div class="font-bold dark:text-white text-sm mb-1 text-center">أحمد علي</div>
+                        <div class="text-teal-600 font-black">940 ن</div>
+                    </div>
                 </div>
-                <p class="text-slate-500 dark:text-slate-400 mb-6 text-right">مجموعة قيمة من أمهات الكتب والمصادر التعليمية في العلوم الشرعية.</p>
-                
-                <!-- Category Tabs -->
-                <div class="flex flex-wrap gap-2 mb-8 overflow-x-auto pb-2 scrollbar-hide">
-                    <button class="px-6 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-bold shadow-md shadow-teal-600/20">الكل</button>
-                    <button class="px-6 py-2.5 bg-white dark:bg-darkCard border dark:border-slate-700 rounded-xl text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all dark:text-slate-300">القرآن والتفسير</button>
-                    <button class="px-6 py-2.5 bg-white dark:bg-darkCard border dark:border-slate-700 rounded-xl text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all dark:text-slate-300">الحديث الشريف</button>
-                    <button class="px-6 py-2.5 bg-white dark:bg-darkCard border dark:border-slate-700 rounded-xl text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all dark:text-slate-300">الفقه والأصول</button>
-                    <button class="px-6 py-2.5 bg-white dark:bg-darkCard border dark:border-slate-700 rounded-xl text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all dark:text-slate-300">السيرة والتاريخ</button>
-                    <button class="px-6 py-2.5 bg-white dark:bg-darkCard border dark:border-slate-700 rounded-xl text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all dark:text-slate-300">اللغة العربية</button>
+                <!-- Rank 1 -->
+                <div class="flex flex-col items-center order-1 md:order-2">
+                    <div class="relative">
+                        <i data-lucide="crown" class="w-10 h-10 text-yellow-500 absolute -top-10 left-1/2 -translate-x-1/2 animate-bounce"></i>
+                        <div class="w-24 h-24 rounded-full border-4 border-yellow-400 overflow-hidden mb-4 shadow-2xl">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Fatima" alt="Fatima">
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-darkCard p-8 rounded-t-[2.5rem] border-x border-t dark:border-slate-700 w-48 text-center shadow-2xl z-10">
+                        <div class="font-bold dark:text-white text-lg mb-1 text-center">فاطمة الزهراء</div>
+                        <div class="text-teal-600 font-black text-xl text-center">1250 ن</div>
+                    </div>
                 </div>
-
-                <div class="bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl border-r-4 border-teal-500 italic text-teal-800 dark:text-teal-200 shadow-sm mb-10">
-                    <p>عن أبي هريرة رَضِيَ اللَّهُ عَنهُ أن رَسُول اللَّهِ ﷺ قال: (من سلك طريقاً يلتمس فيه علماً سهل اللَّه له طريقاً إلى الجنة) رَوَاهُ مُسلِمٌ.</p>
+                <!-- Rank 3 -->
+                <div class="flex flex-col items-center order-3 md:order-3">
+                    <div class="w-20 h-20 rounded-full border-4 border-amber-600/50 overflow-hidden mb-4 shadow-xl">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Omar" alt="Omar">
+                    </div>
+                    <div class="bg-white dark:bg-darkCard p-6 rounded-t-3xl border-x border-t dark:border-slate-700 w-40 text-center shadow-lg">
+                        <div class="font-bold dark:text-white text-sm mb-1 text-center">عمر الفاروق</div>
+                        <div class="text-teal-600 font-black">820 ن</div>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Books Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                <!-- Book 1 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-teal-600 rounded-lg shadow-2xl transform group-hover:rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">الأربعون النووية</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-teal-600">حديث</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-teal-600 transition-colors">الأربعون النووية</h3>
-                        <p class="text-xs text-slate-400 mb-4">الإمام النووي رحمه الله</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 1.2 MB
-                            </span>
-                            <button class="p-2.5 bg-teal-50 text-teal-600 rounded-xl group-hover:bg-teal-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 2 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-amber-600 rounded-lg shadow-2xl transform group-hover:-rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">رياض الصالحين</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-amber-600">حديث</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-amber-600 transition-colors">رياض الصالحين</h3>
-                        <p class="text-xs text-slate-400 mb-4">الإمام النووي رحمه الله</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 4.5 MB
-                            </span>
-                            <button class="p-2.5 bg-amber-50 text-amber-600 rounded-xl group-hover:bg-amber-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 3 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-purple-600 rounded-lg shadow-2xl transform group-hover:rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">الرحيق المختوم</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-purple-600">سيرة</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-purple-600 transition-colors">الرحيق المختوم</h3>
-                        <p class="text-xs text-slate-400 mb-4">صفي الرحمن المباركفوري</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 3.8 MB
-                            </span>
-                            <button class="p-2.5 bg-purple-50 text-purple-600 rounded-xl group-hover:bg-purple-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 4 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-blue-600 rounded-lg shadow-2xl transform group-hover:-rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">متن الآجرومية</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-blue-600">لغة عربية</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-blue-600 transition-colors">متن الآجرومية</h3>
-                        <p class="text-xs text-slate-400 mb-4">ابن آجروم</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 0.8 MB
-                            </span>
-                            <button class="p-2.5 bg-blue-50 text-blue-600 rounded-xl group-hover:bg-blue-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 5 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-emerald-700 rounded-lg shadow-2xl transform group-hover:rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">تفسير السعدي</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-emerald-600">تفسير</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-emerald-700 transition-colors">تفسير السعدي</h3>
-                        <p class="text-xs text-slate-400 mb-4">الشيخ عبد الرحمن السعدي</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 15 MB
-                            </span>
-                            <button class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl group-hover:bg-emerald-700 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 6 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-rose-600 rounded-lg shadow-2xl transform group-hover:-rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">الشمائل المحمدية</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-rose-600">سيرة</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-rose-600 transition-colors">الشمائل المحمدية</h3>
-                        <p class="text-xs text-slate-400 mb-4">الإمام الترمذي</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 2.1 MB
-                            </span>
-                            <button class="p-2.5 bg-rose-50 text-rose-600 rounded-xl group-hover:bg-rose-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 7 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-indigo-600 rounded-lg shadow-2xl transform group-hover:rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">عمدة الأحكام</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-indigo-600">فقه</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-indigo-600 transition-colors">عمدة الأحكام</h3>
-                        <p class="text-xs text-slate-400 mb-4">عبد الغني المقدسي</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 2.8 MB
-                            </span>
-                            <button class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Book 8 -->
-                <div class="search-item book-card bg-white dark:bg-darkCard rounded-3xl border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
-                    <div class="relative h-64 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-8">
-                        <div class="w-32 h-44 bg-cyan-600 rounded-lg shadow-2xl transform group-hover:-rotate-3 transition-transform flex items-center justify-center p-4 text-center">
-                            <span class="text-white text-xs font-bold leading-relaxed">الأصول الثلاثة</span>
-                        </div>
-                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-cyan-600">عقيدة</div>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="font-extrabold text-lg dark:text-white mb-1 group-hover:text-cyan-600 transition-colors">الأصول الثلاثة</h3>
-                        <p class="text-xs text-slate-400 mb-4">محمد بن عبد الوهاب</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                                <i data-lucide="file-text" class="w-3 h-3"></i> 0.5 MB
-                            </span>
-                            <button class="p-2.5 bg-cyan-50 text-cyan-600 rounded-xl group-hover:bg-cyan-600 group-hover:text-white transition-all">
-                                <i data-lucide="download" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+        <!-- Quizzes Page -->
+        <div id="page-quizzes" class="page-content p-6 lg:p-10">
+            <h1 class="text-3xl font-black mb-8 dark:text-white">اختبارات متنوعة</h1>
+            <div id="quizzes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Quiz Cards will be rendered here by JS -->
             </div>
         </div>
     </main>
 
     <script>
-        // -- Theme Logic --
-        function toggleDarkMode() {
-            document.documentElement.classList.toggle('dark');
-        }
-
-        // -- Navigation Logic --
-        function navigateTo(pageId) {
-            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active-nav', 'text-slate-600', 'dark:text-slate-400'));
-            
-            const targetPage = document.getElementById('page-' + pageId);
-            if(targetPage) {
-                targetPage.classList.add('active');
-            }
-
-            const activeNav = document.getElementById('nav-' + pageId);
-            if(activeNav) activeNav.classList.add('active-nav');
-            
-            if(window.innerWidth < 1024) {
-                document.getElementById('main-sidebar').classList.add('translate-x-full');
-            }
-        }
-
-        // -- Mobile Menu --
-        document.getElementById('mobile-menu-btn').onclick = () => {
-            document.getElementById('main-sidebar').classList.toggle('translate-x-full');
-        };
-
-        // -- Game Logic --
-        let score = 0;
-        let timeLeft = 60;
-        let timerInterval;
-        const questions = [
-            { q: "من هو خاتم الأنبياء والمرسلين؟", a: ["محمد ﷺ", "عيسى عليه السلام", "موسى عليه السلام", "إبراهيم عليه السلام"], correct: 0 },
-            { q: "ما هو أول ركن من أركان الإسلام؟", a: ["الصلاة", "الزكاة", "الشهادتان", "الحج"], correct: 2 },
-            { q: "كم عدد السور في القرآن الكريم؟", a: ["110", "114", "120", "100"], correct: 1 },
-            { q: "ما هي أطول سورة في القرآن؟", a: ["آل عمران", "النساء", "البقرة", "المائدة"], correct: 2 }
+        // --- DATA MATRICES (Unchanged) ---
+        const subjects = [
+            { id: 1, title: 'العقيدة الواسطية', tutor: 'د. عبدالله', progress: 45, color: 'bg-rose-500', lessons: 12 },
+            { id: 2, title: 'الفقه الميسر', tutor: 'الشيخ محمد', progress: 80, color: 'bg-teal-500', lessons: 24 },
+            { id: 3, title: 'علوم القرآن', tutor: 'د. إبراهيم', progress: 15, color: 'bg-blue-500', lessons: 8 },
+            { id: 4, title: 'الحديث الشريف', tutor: 'الشيخ صالح', progress: 60, color: 'bg-amber-500', lessons: 15 },
+            { id: 5, title: 'السيرة النبوية', tutor: 'أ. عمر', progress: 95, color: 'bg-purple-500', lessons: 30 },
+            { id: 6, title: 'تاريخ التشريع', tutor: 'د. فاطمة', progress: 0, color: 'bg-indigo-500', lessons: 10 }
         ];
 
+        const books = [
+            { id: 1, title: 'رياض الصالحين', author: 'الإمام النووي', category: 'حديث', color: 'bg-blue-700', label: 'حديث نبوي' },
+            { id: 2, title: 'زاد المعاد', author: 'ابن قيم الجوزية', category: 'سيرة', color: 'bg-amber-700', label: 'سيرة وهدي' },
+            { id: 3, title: 'تيسير الكريم الرحمن', author: 'عبد الرحمن السعدي', category: 'تفسير', color: 'bg-green-700', label: 'تفسير' },
+            { id: 4, title: 'فتح المجيد', author: 'عبد الرحمن بن حسن', category: 'عقيدة', color: 'bg-rose-700', label: 'التوحيد' }
+        ];
+
+        const quizzesList = [
+            { title: "أساسيات السيرة النبوية", desc: "اختبر معلوماتك في سيرة النبي ﷺ بشكل مبسط.", color: "bg-green-500" },
+            { title: "أحكام الصلاة والطهارة", desc: "اختبر فقهك في أهم ركن من أركان الإسلام.", color: "bg-blue-500" },
+            { title: "تجويد القرآن الكريم", desc: "أساسيات مخارج الحروف وأحكام التلاوة.", color: "bg-rose-500" },
+            { title: "تاريخ الخلفاء الراشدين", desc: "محطات هامة في عهد أبي بكر وعمر وعثمان وعلي.", color: "bg-amber-500" },
+            { title: "قصص الأنبياء في القرآن", desc: "عبر ودروس من حياة رسل الله عليهم السلام.", color: "bg-teal-500" },
+            { title: "أمهات المؤمنين", desc: "تعرف على زوجات النبي ﷺ رضي الله عنهن.", color: "bg-purple-500" },
+            { title: "غزوات الرسول ﷺ", desc: "دراسة لأهم المعارك والدروس المستفادة منها.", color: "bg-indigo-500" },
+            { title: "شرح الأربعين النووية", desc: "اختبر حفظك وفهمك لأحاديث المصطفى ﷺ.", color: "bg-orange-500" },
+            { title: "الإعجاز العلمي في القرآن", desc: "حقائق ذكرها القرآن وأثبتها العلم الحديث.", color: "bg-cyan-500" },
+            { title: "أخلاق المسلم", desc: "اختبار حول الآداب والأخلاق الإسلامية الرفيعة.", color: "bg-lime-500" },
+            { title: "تفسير جزء عم", desc: "معاني الكلمات وأسباب النزول لقصار السور.", color: "bg-sky-500" }
+        ];
+
+        // --- AUTH LOGIC ---
+        let currentUser = null; // null if guest
+
+        function updateAuthStateUI() {
+            const authActions = document.getElementById('auth-sidebar-actions');
+            const userDisplayName = document.getElementById('user-display-name');
+            const userAvatar = document.getElementById('user-avatar');
+
+            if (currentUser) {
+                // User Logged In
+                userDisplayName.innerText = currentUser.name;
+                userAvatar.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser.name}`;
+                
+                authActions.innerHTML = `
+                    <div class="bg-teal-50 dark:bg-teal-900/10 p-4 rounded-2xl mb-2 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-teal-600 flex items-center justify-center text-white font-bold">
+                            ${currentUser.name.charAt(0)}
+                        </div>
+                        <div class="overflow-hidden">
+                            <p class="font-bold text-sm truncate dark:text-white">${currentUser.name}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${currentUser.email}</p>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 p-3 bg-rose-50 dark:bg-rose-900/10 text-rose-600 rounded-xl font-bold hover:bg-rose-600 hover:text-white transition-all">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>خروج</span>
+                    </button>
+                `;
+            } else {
+                // Guest
+                userDisplayName.innerText = "تسجيل الدخول";
+                userAvatar.src = "https://api.dicebear.com/7.x/avataaars/svg?seed=Guest";
+
+                authActions.innerHTML = `
+                    <button onclick="openAuthModal('login')" class="w-full flex items-center justify-center gap-2 p-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-white rounded-xl font-bold hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all border border-transparent">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>الدخول</span>
+                    </button>
+                    <button onclick="openAuthModal('signup')" class="w-full flex items-center justify-center gap-2 p-3 bg-teal-600 text-white rounded-xl font-bold hover:bg-teal-700 transition-all shadow-md shadow-teal-600/20">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>تسجيل جديد</span>
+                    </button>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        function openAuthModal(mode = 'login') {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.remove('opacity-0', 'invisible');
+            toggleAuthForms(mode);
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.add('opacity-0', 'invisible');
+        }
+
+        function toggleAuthForms(mode) {
+            const loginF = document.getElementById('login-form');
+            const signupF = document.getElementById('signup-form');
+            if(mode === 'login') {
+                loginF.classList.remove('hidden');
+                signupF.classList.add('hidden');
+            } else {
+                loginF.classList.add('hidden');
+                signupF.classList.remove('hidden');
+            }
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if(!email || !pass) return showToast("يرجى ملء كافة الحقول");
+            
+            // Simulation
+            currentUser = { name: email.split('@')[0], email: email };
+            showToast(`مرحباً بك ${currentUser.name}`);
+            updateAuthStateUI();
+            closeAuthModal();
+        }
+
+        function handleSignup() {
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-pass').value;
+
+            if(!name || !email || !pass) return showToast("يرجى ملء كافة الحقول");
+            
+            // Simulation
+            currentUser = { name: name, email: email };
+            showToast(`تم إنشاء حسابك بنجاح، أهلاً بك يا ${name}`);
+            updateAuthStateUI();
+            closeAuthModal();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            showToast("تم تسجيل الخروج بنجاح");
+            updateAuthStateUI();
+        }
+
+        // --- GLOBAL STATE & SEARCH ---
+        let currentSearchQuery = "";
+        let currentBookCategory = "الكل";
+
+        window.onload = () => {
+            renderAll();
+            updateAuthStateUI();
+            lucide.createIcons();
+        };
+
+        function renderAll() {
+            renderSubjects();
+            renderBooks();
+            renderQuizzes();
+        }
+
+        function handleGlobalSearch(val) {
+            currentSearchQuery = val.toLowerCase();
+            renderAll();
+        }
+
+        // --- RENDERING FUNCTIONS ---
+        function renderSubjects() {
+            const grid = document.getElementById('subjects-grid');
+            const filtered = subjects.filter(s => s.title.toLowerCase().includes(currentSearchQuery));
+            if(filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400">لا توجد مواد تطابق بحثك</div>`;
+                return;
+            }
+            grid.innerHTML = filtered.map(s => `
+                <div class="subject-card bg-white dark:bg-darkCard rounded-[2.5rem] border dark:border-slate-700 overflow-hidden shadow-sm group hover:shadow-xl transition-all">
+                    <div class="p-8">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 ${s.color} rounded-2xl flex items-center justify-center text-white shadow-lg"><i data-lucide="book-open" class="w-6 h-6"></i></div>
+                            <div><h3 class="font-extrabold text-lg dark:text-white">${s.title}</h3><p class="text-xs text-slate-400">${s.tutor}</p></div>
+                        </div>
+                        <div class="mb-6">
+                            <div class="flex justify-between text-xs font-bold mb-2"><span class="text-slate-500">التقدم</span><span class="text-teal-600">${s.progress}%</span></div>
+                            <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="${s.color} h-full transition-all duration-1000" style="width: ${s.progress}%"></div></div>
+                        </div>
+                        <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-400">${s.lessons} درس</span><button onclick="showToast('جاري فتح المادة...')" class="p-2 bg-slate-50 dark:bg-slate-800 rounded-xl hover:bg-teal-600 hover:text-white transition-all"><i data-lucide="chevron-left" class="w-5 h-5"></i></button></div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderBooks() {
+            const grid = document.getElementById('books-grid');
+            const filtered = books.filter(b => (b.title.toLowerCase().includes(currentSearchQuery) || b.author.toLowerCase().includes(currentSearchQuery)) && (currentBookCategory === "الكل" || b.category === currentBookCategory));
+            if(filtered.length === 0) { grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400">لا توجد كتب تطابق بحثك</div>`; return; }
+            grid.innerHTML = filtered.map(b => `
+                <div class="book-card bg-white dark:bg-darkCard rounded-[2.5rem] border dark:border-slate-700 overflow-hidden shadow-sm flex flex-col group">
+                    <div class="relative h-64 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center p-8">
+                        <div class="w-32 h-44 ${b.color} rounded-lg shadow-2xl transform group-hover:scale-105 transition-transform flex items-center justify-center p-4 text-center border-r-8 border-black/20"><span class="text-white text-sm font-bold leading-tight">${b.title}</span></div>
+                        <span class="absolute top-4 right-4 px-3 py-1 bg-white dark:bg-slate-700 text-teal-600 text-[10px] font-bold rounded-full shadow-sm">${b.label}</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-extrabold text-lg dark:text-white mb-1">${b.title}</h3><p class="text-xs text-slate-400 mb-4">${b.author}</p>
+                        <button onclick="showToast('جاري التحميل...')" class="w-full p-3 bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-400 rounded-xl group-hover:bg-teal-600 group-hover:text-white transition-all flex items-center justify-center gap-2 font-bold"><i data-lucide="download" class="w-4 h-4"></i> تحميل PDF</button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderQuizzes() {
+            const container = document.getElementById('quizzes-container');
+            const filtered = quizzesList.filter(q => q.title.toLowerCase().includes(currentSearchQuery) || q.desc.toLowerCase().includes(currentSearchQuery));
+            if(filtered.length === 0) { container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400">لا توجد اختبارات تطابق بحثك</div>`; return; }
+            container.innerHTML = filtered.map(q => `
+                <div class="quiz-card bg-white dark:bg-darkCard rounded-[2.5rem] border dark:border-slate-700 overflow-hidden shadow-sm group">
+                    <div class="h-4 ${q.color}"></div>
+                    <div class="p-8"><h3 class="text-xl font-extrabold dark:text-white mb-3 text-center">${q.title}</h3><p class="text-slate-500 text-sm mb-6 text-center">${q.desc}</p>
+                    <button onclick="showToast('جاري تحضير الاختبار...')" class="w-full py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black group-hover:bg-teal-600 group-hover:text-white transition-all">بدء الاختبار</button></div>
+                </div>
+            `).join('');
+        }
+
+        // --- UI UTILS ---
+        function filterBooks(cat, btn) {
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active'); currentBookCategory = cat; renderBooks();
+        }
+        function toggleDarkMode() { document.documentElement.classList.toggle('dark'); }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0', 'translate-y-20', 'pointer-events-none');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-20', 'pointer-events-none'), 3000);
+        }
+        function toggleSidebar(force) {
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const isOpen = sidebar.classList.contains('translate-x-0');
+            if (force === true || (!isOpen && force !== false)) {
+                sidebar.classList.replace('translate-x-full', 'translate-x-0'); overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.replace('translate-x-0', 'translate-x-full'); overlay.classList.add('hidden');
+            }
+        }
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active-nav');
+                if(item.id === 'nav-' + pageId) item.classList.add('active-nav');
+            });
+            if (window.innerWidth < 1024) toggleSidebar(false);
+            window.scrollTo(0,0);
+        }
+
+        // --- CHALLENGE GAME ---
+        const questions = [
+            { q: "من هو النبي الملقب بـ كليم الله؟", a: ["موسى عليه السلام", "عيسى عليه السلام", "إبراهيم عليه السلام", "نوح عليه السلام"], c: 0 },
+            { q: "ما هي أطول سورة في القرآن الكريم؟", a: ["آل عمران", "البقرة", "النساء", "المائدة"], c: 1 },
+            { q: "كم عدد أركان الإسلام؟", a: ["4", "6", "5", "7"], c: 2 },
+            { q: "في أي شهر هجري نزل القرآن؟", a: ["شوال", "شعبان", "رجب", "رمضان"], c: 3 },
+            { q: "من هو أول من آمن من الرجال؟", a: ["عمر بن الخطاب", "علي بن أبي طالب", "أبو بكر الصديق", "عثمان بن عفان"], c: 2 }
+        ];
+        let gameTimer, timeLeft = 30, score = 0, currentQIndex = 0;
         function startGame() {
-            score = 0;
-            timeLeft = 60;
+            score = 0; timeLeft = 30; currentQIndex = 0;
+            questions.sort(() => Math.random() - 0.5);
             document.getElementById('game-start-screen').classList.add('hidden');
             document.getElementById('game-result-screen').classList.add('hidden');
             document.getElementById('game-active-screen').classList.remove('hidden');
             document.getElementById('game-score').innerText = score;
-            clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                timeLeft--;
+            nextQuestion();
+            clearInterval(gameTimer);
+            gameTimer = setInterval(() => {
+                timeLeft--; document.getElementById('game-timer').innerText = timeLeft;
                 if(timeLeft <= 0) endGame();
             }, 1000);
-            nextQuestion();
         }
-
         function nextQuestion() {
-            const qObj = questions[Math.floor(Math.random() * questions.length)];
-            document.getElementById('current-question').innerText = qObj.q;
-            const grid = document.getElementById('answers-grid');
-            grid.innerHTML = '';
-            qObj.a.forEach((ans, idx) => {
-                const btn = document.createElement('button');
-                btn.className = "p-5 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-2xl hover:bg-teal-600 hover:text-white transition-all font-bold text-right border-2 border-transparent hover:border-teal-400";
-                btn.innerText = ans;
-                btn.onclick = () => {
-                    if(idx === qObj.correct) {
-                        score += 10;
-                        document.getElementById('game-score').innerText = score;
-                    }
-                    setTimeout(nextQuestion, 400);
-                };
-                grid.appendChild(btn);
-            });
+            if(currentQIndex >= questions.length) { endGame(); return; }
+            const q = questions[currentQIndex];
+            document.getElementById('current-question').innerText = q.q;
+            document.getElementById('answers-grid').innerHTML = q.a.map((ans, idx) => `
+                <button onclick="checkAnswer(${idx})" class="p-5 bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-900/30 border-2 border-transparent hover:border-teal-500 rounded-2xl font-bold transition-all dark:text-white text-center">${ans}</button>
+            `).join('');
         }
-
+        function checkAnswer(idx) {
+            if(idx === questions[currentQIndex].c) { score += 100; document.getElementById('game-score').innerText = score; showToast("إجابة صحيحة! +100"); }
+            else { showToast("إجابة خاطئة!"); }
+            currentQIndex++; nextQuestion();
+        }
         function endGame() {
-            clearInterval(timerInterval);
+            clearInterval(gameTimer);
             document.getElementById('game-active-screen').classList.add('hidden');
             document.getElementById('game-result-screen').classList.remove('hidden');
             document.getElementById('final-score').innerText = score;
         }
-
-        // Initialize Icons
-        lucide.createIcons();
     </script>
 </body>
 </html>
